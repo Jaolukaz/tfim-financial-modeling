@@ -126,12 +126,12 @@ class TFIMMarketModel:
         return np.sqrt(h_eff**2 + self.params.Gamma**2 + self._epsilon)
 
     def map_function(self, m: float, h: float) -> float:
-        """Self-consistency map f(m) = (h_eff/Ω) tanh(βΩ/2)."""
+        """Self-consistency map f(m) = (h_eff/Ω) tanh(βΩ)."""
         h_eff = h + self.params.zJ * m
         omega = self.Omega(m, h)
         if self.params.Gamma < self._epsilon:
             return np.tanh(self.params.beta * h_eff)
-        return (h_eff / omega) * np.tanh(0.5 * self.params.beta * omega)
+        return (h_eff / omega) * np.tanh(self.params.beta * omega)
 
     def map_derivative(self, m: float, h: float) -> float:
         """Analytical derivative df/dm used for the Lyapunov exponent."""
@@ -145,11 +145,11 @@ class TFIMMarketModel:
             return beta * zJ * (1 - np.tanh(beta * h_eff)**2)
 
         omega_cb = omega**3
-        tanh_term = np.tanh(0.5 * beta * omega)
+        tanh_term = np.tanh(beta * omega)
         sech2_term = 1.0 - tanh_term**2
 
         term1 = (zJ * Gamma**2 / omega_cb) * tanh_term
-        term2 = (h_eff / omega) * (0.5 * beta * zJ * h_eff / omega) * sech2_term
+        term2 = (beta * zJ * h_eff**2 / omega**2) * sech2_term
         return term1 + term2
 
     def iterate(self, n_steps: int, m0: float = 0.5,
@@ -601,7 +601,7 @@ def compute_bifurcation_diagram(param_name: str, param_range: np.ndarray,
         h_n = h0 + h1 * np.cos(omega_p * n)
         h_eff = h_n + zJ * m_arr
         omega = np.sqrt(h_eff**2 + Gamma_sq + eps)
-        return (h_eff / omega) * np.tanh(0.5 * beta * omega)
+        return (h_eff / omega) * np.tanh(beta * omega)
 
     for n in range(n_transient):
         m = step(m, n)
@@ -651,10 +651,10 @@ def _lyapunov_vectorized(Gamma_arr: np.ndarray, h1_arr: np.ndarray,
 
         if n >= n_transient:
             omega_cb = omega**3
-            tanh_term = np.tanh(0.5 * beta * omega)
+            tanh_term = np.tanh(beta * omega)
             sech2_term = 1.0 - tanh_term**2
             term1 = (zJ * Gamma_sq / omega_cb) * tanh_term
-            term2 = (h_eff / omega) * (0.5 * beta * zJ * h_eff / omega) * sech2_term
+            term2 = (beta * zJ * h_eff**2 / omega**2) * sech2_term
             df = term1 + term2
 
             absdf = np.abs(df)
@@ -662,7 +662,7 @@ def _lyapunov_vectorized(Gamma_arr: np.ndarray, h1_arr: np.ndarray,
             lyap_sum[mask] += np.log(absdf[mask])
             count[mask] += 1
 
-        m = (h_eff / omega) * np.tanh(0.5 * beta * omega)
+        m = (h_eff / omega) * np.tanh(beta * omega)
 
     return np.where(count > 0, lyap_sum / np.maximum(count, 1), 0.0)
 
@@ -1351,7 +1351,7 @@ class SusceptibilityAnalyzer:
         omega = np.sqrt(h_eff**2 + Gamma**2 + self._epsilon)
         if Gamma < self._epsilon:
             return np.tanh(self.beta * h_eff)
-        return (h_eff / omega) * np.tanh(0.5 * self.beta * omega)
+        return (h_eff / omega) * np.tanh(self.beta * omega)
 
     def find_equilibrium(self, Gamma: float, h: float = 0.0,
                          m0: float = 0.5, tol: float = 1e-10,
@@ -1375,15 +1375,13 @@ class SusceptibilityAnalyzer:
         m_eq = self.find_equilibrium(Gamma)
         h_eff = self.zJ * m_eq
         omega = np.sqrt(h_eff**2 + Gamma**2 + self._epsilon)
-        sech2 = 1.0 / np.cosh(0.5 * self.beta * omega)**2
+        sech2 = 1.0 / np.cosh(self.beta * omega)**2
 
         if abs(omega) < self._epsilon:
             return self.beta
 
-        numerator = (1.0 / omega) * np.tanh(0.5 * self.beta * omega)
-        numerator += (h_eff**2 / omega**3) * (
-            0.5 * self.beta * sech2
-            - np.tanh(0.5 * self.beta * omega) / omega)
+        numerator = (Gamma**2 / omega**3) * np.tanh(self.beta * omega)
+        numerator += (self.beta * h_eff**2 / omega**2) * sech2
         denominator = 1 - self.zJ * numerator
         if abs(denominator) < self._epsilon:
             return 1e6
