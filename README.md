@@ -1,4 +1,4 @@
-# Transverse-Field Ising Model for Financial Markets
+  # Transverse-Field Ising Model for Financial Markets
 
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -24,7 +24,7 @@ The quantum phase transition between ordered and disordered phases maps onto reg
   - Absence of linear autocorrelation in returns
   - Persistent volatility clustering
 - Critical behavior analysis with susceptibility divergence (γ ≈ 1.00)
-- Empirical validation against S&P 500 and Ibovespa (2000-2024)
+- Illustrative empirical application against S&P 500 and Ibovespa (2000-2024)
 - Early warning indicator based on rolling-window variance
 
 ## Installation
@@ -85,7 +85,7 @@ python tfim.py
 This generates:
 - Phase diagram and critical behavior analysis
 - Stylized facts validation (fat tails, volatility clustering)
-- Empirical comparison with S&P 500 and Ibovespa
+- Illustrative empirical comparison with S&P 500 and Ibovespa
 - Early warning indicator analysis for 2008 and 2020 crises
 
 ## Model Parameters
